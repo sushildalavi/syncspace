@@ -82,6 +82,7 @@ Disconnecting Google requires a session that signed in within the last day. Othe
 | OAuth handling in this app: state, PKCE (S256), scopes, ID-token verification, cancel and tamper paths, linking rules | `e2e/google.spec.ts`, which runs Better Auth's real callback code against `e2e/support/mockGoogle.mjs` (a local OIDC stand-in that signs RS256 tokens and enforces PKCE, redirect URI and client credentials) |
 | **Live Google, local machine** (2026-11-25): one test user, consent screen in *Testing*, Docker Compose stack | Signed in, signed out and signed in again to the same account. Google's account page listed only profile information for the app. The database held no Google access, refresh or ID token. |
 | **Live Google, configuration** (2026-11-28) | Google accepted the client ID and redirect URI and showed its sign-in page, an unregistered URI got `redirect_uri_mismatch`, and the token endpoint accepted the client secret (`invalid_grant` for a made-up code, `invalid_client` for a wrong secret). No account was signed in. |
+| **Live Google, interactive** (2026-11-28) | The project owner signed in with Google on their own machine and reported that it works. The individual checklist steps below were not recorded. |
 | **Live Google, everything else**: a public domain, a published consent screen, other accounts, connecting and disconnecting from Settings, cancelling at Google | **Not verified.** Run the checklist below with your own client. |
 
 ### Live verification checklist
