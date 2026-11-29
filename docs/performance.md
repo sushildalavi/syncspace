@@ -119,7 +119,25 @@ deliberately killed is still healthy.
 | `database` | PostgreSQL paused 6 s, then killed and started again 9 s later. Some clients lose their connection and reconnect during both. |
 | `outage` | PostgreSQL stopped for 90 s, then Redis stopped for 90 s. Some clients reconnect halfway through each. |
 
-### Results
+### Results on 2026-11-28
+
+Run with Node 22 on an Apple M3 laptop (one-minute load average 7 to 10), PostgreSQL 16 and Redis 7 in Docker, on the
+code that adds the per-write session check.
+
+| | `redis` | `database` | `outage` (90 s each) |
+| --- | --- | --- | --- |
+| Updates produced / acknowledged | 2,380 / 2,380 | 2,348 / 2,348 | 12,231 / 12,231 |
+| Acknowledged but missing from the document | 0 | 0 | 0 |
+| Clients behind at the end of any checkpoint | 0 | 0 | 0 |
+| Clients that gave up | 0 | 0 | 0 |
+| Servers healthy afterwards | 1 of 1 (one killed on purpose) | 2 of 2 | 2 of 2 |
+| Reconnects / resync requests | 14 / 8 | 16 / 0 | 22 / 99 |
+| Result | Pass | Pass | Pass |
+
+In the `outage` run, clients converged 11 s after writing stopped following the Redis outage. With `--no-sync-check`,
+the `redis` scenario failed as expected, with 8 clients behind after the frozen instance resumed.
+
+### Earlier results (historical)
 
 Run on 2026-11-25 with Node 22 on a busy Apple M3 laptop, PostgreSQL 16 and Redis 7 in Docker.
 
