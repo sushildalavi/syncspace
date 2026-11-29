@@ -25,5 +25,18 @@ until curl -sf localhost:3201/health >/dev/null; do sleep 0.5; done
 (cd apps/api && API_BASE_URL=http://localhost:3202 API_PORT=3202 RUN_MIGRATIONS=false npx tsx src/main.ts >"$LOG_DIR/api2.log" 2>&1) & pids+=($!)
 until curl -sf localhost:3202/health >/dev/null; do sleep 0.5; done
 
+# With BENCH_RESOURCES=<file>, record the CPU and memory of both API processes once a second.
+if [ -n "${BENCH_RESOURCES:-}" ]; then
+  apiPids=()
+  for port in 3201 3202; do apiPids+=("$(lsof -ti tcp:$port -sTCP:LISTEN | head -1)"); done
+  echo "epoch,port,cpuPercent,rssKb" >"$BENCH_RESOURCES"
+  (while true; do
+    for i in 0 1; do
+      ps -o %cpu=,rss= -p "${apiPids[$i]}" | awk -v t="$(date +%s)" -v p="$((3201 + i))" '{print t "," p "," $1 "," $2}'
+    done
+    sleep 1
+  done >>"$BENCH_RESOURCES") & pids+=($!)
+fi
+
 cd apps/loadtest
 npx tsx src/main.ts --apis http://localhost:3201,http://localhost:3202 --origin http://localhost:3200 "$@"
