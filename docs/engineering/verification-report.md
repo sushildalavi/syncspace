@@ -14,7 +14,9 @@ Branch `engineering/release-hardening`, based on `origin/main` at `088c6c3`. App
 | Browser | `pnpm test:e2e` | 56 passed, 2 skipped (screenshot generation) |
 | Load matrix | [performance.md](../performance.md#measured-on-2026-11-28) | 42 of 42 runs passed |
 | Migration rehearsal | [migration.md](../migration.md#rehearsal-on-2026-11-28) | Pass |
-| Google OAuth configuration | [googleSignIn.md](../googleSignIn.md) | Client accepted by Google; interactive sign-in not performed |
+| Google sign-in | [googleSignIn.md](../googleSignIn.md) | Client accepted by Google; the project owner reports interactive sign-in works |
+| Fault injection | [performance.md](../performance.md#results-on-2026-11-28) | Redis, database and 90 s outage scenarios pass; the control run without resync checks fails as expected |
+| GitHub Actions, pull request [#4](https://github.com/sushildalavi/syncspace/pull/4), commit `35a2080` | lint, typecheck, unit tests, build, browser tests, Docker images | All three jobs passed |
 | Dependency audit | `pnpm audit` | 12 advisories before, 1 after (`zod` 3, collection limits, not used by these schemas) |
 | Secret scan of tracked files and history | pattern search | Nothing found |
 
@@ -33,11 +35,9 @@ Each was reproduced by a failing test first, except the dependency advisories.
 
 ## Not verified
 
-- Fault injection (`scripts/faultInjection.sh`) was not run on this branch. The documented results are historical.
-- Docker image builds and the Compose stack were not run locally; CI builds the images.
+- A scripted smoke test of the full Compose stack. CI builds the images.
 - No manual UI, responsive or screenshot review. Automated axe, keyboard and reflow tests run in the browser suite.
 - No screen-reader testing.
-- Interactive Google sign-in.
 - Several physical machines, and any production deployment.
 
 ## Known limitations
