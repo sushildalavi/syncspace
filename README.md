@@ -36,7 +36,8 @@ flowchart LR
 Each browser holds a Yjs copy of the document and sends incremental updates, batched over about 50 ms. For every update
 the API:
 
-1. re-reads the sender's role from PostgreSQL, so a viewer or a removed member can't write through an open socket;
+1. checks the sender's session and role in PostgreSQL, so a signed-out session, a viewer or a removed member can't
+   write through an open socket;
 2. in one transaction, increments the document's version counter and appends the update. Versions are assigned by the
    server, and a client-chosen update id makes retries idempotent;
 3. acknowledges the sender (only then does the editor show "Saved"), forwards the update to its own sockets and appends

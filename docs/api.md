@@ -48,7 +48,7 @@ Authentication is the session **cookie** (sent automatically; credentials in the
 | --- | --- |
 | `document.update` | `{ documentId, updateId, payload }`. `payload` is a base64 Yjs *incremental* update. **No version is accepted.** |
 | `presence.update` | `{ status: "active" \| "idle", cursor?: object }` |
-| `sync.request` | `{}`. Ask for the full state again (sent automatically when the client notices it missed events). |
+| `sync.request` | `{}`. Ask for the full state again (sent automatically when the client notices it missed events). Session and access are checked first; a request made while one is being served is ignored. |
 
 ### Server → client
 
