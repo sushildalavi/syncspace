@@ -6,6 +6,13 @@ import { safeNextPath, initials } from "../src/lib/utils";
 const base: CollabStatus = { connection: "connected", closedReason: null, closedCode: null, synced: true, role: "editor", pending: 0, lastSavedAt: null, editsRejected: false };
 
 describe("safeNextPath", () => {
+  // Browsers drop tabs and newlines from URLs, which can turn a path into "//another-site".
+  it.each(["/\t/evil.example", "/\n/evil.example", "/\r\\evil.example", "/ok/\u0000", "/.//evil.example/%2e"])("never leaves this site: %j", (value) => {
+    const result = safeNextPath(value);
+    expect(new URL(result, "https://app.example").origin).toBe("https://app.example");
+    expect([...result].every((char) => char >= " ")).toBe(true);
+  });
+
   it("keeps same-site paths", () => {
     expect(safeNextPath("/w/123/members?x=1")).toBe("/w/123/members?x=1");
   });
