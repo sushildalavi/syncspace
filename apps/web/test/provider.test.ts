@@ -36,7 +36,7 @@ const updatesSent = (socket: FakeSocket) => socket.sent.filter((m) => m.type ===
 
 function makeProvider() {
   const doc = new Y.Doc();
-  const provider = new CollabProvider({ documentId: "d", baseUrl: "ws://x", doc, user: { name: "Ada", color: "#000" } });
+  const provider = new CollabProvider({ documentId: "d", baseUrl: "ws://x", doc, userId: "u", user: { name: "Ada", color: "#000" } });
   return { doc, provider };
 }
 const nextSocket = async (count: number) => {

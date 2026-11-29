@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { and, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { WebSocket } from "ws";
@@ -36,6 +36,7 @@ type Connection = {
   color: string;
   windowStart: number;
   windowCount: number;
+  resyncing: boolean;
 };
 
 const PRESENCE_TTL_MS = 45_000;
@@ -84,13 +85,21 @@ export class CollaborationService implements OnModuleInit, OnModuleDestroy {
     // Register listeners immediately so nothing sent during async auth is lost.
     const queued: string[] = [];
     let ready: Connection | null = null;
+    let queuedBytes = 0;
     socket.on("message", (data) => {
       const text = data.toString();
       if (ready) {
         void this.onMessage(ready, text);
-      } else {
-        queued.push(text);
+        return;
       }
+      // Nobody has proved who they are yet, so what is held for them is limited.
+      queuedBytes += text.length;
+      if (queued.length >= COLLAB_LIMITS.maxMessagesPerSecond || queuedBytes > COLLAB_LIMITS.maxMessageBytes) {
+        queued.length = 0;
+        socket.close(CLOSE_CODES.rateLimited, "Too many messages");
+        return;
+      }
+      queued.push(text);
     });
     socket.on("close", () => this.drop(socket));
     socket.on("error", () => this.drop(socket));
@@ -181,7 +190,8 @@ export class CollaborationService implements OnModuleInit, OnModuleDestroy {
         role,
         color: presenceColorFor(session.user.id),
         windowStart: Date.now(),
-        windowCount: 0
+        windowCount: 0,
+        resyncing: false
       };
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof ForbiddenException) {
@@ -240,7 +250,7 @@ export class CollaborationService implements OnModuleInit, OnModuleDestroy {
       } else if (type === "presence.update") {
         await this.onPresenceUpdate(connection, payload);
       } else if (type === "sync.request") {
-        await this.sendState(connection);
+        await this.onSyncRequest(connection);
       }
     } catch (error) {
       this.logger.error(`message handling failed: ${String(error)}`);
@@ -281,14 +291,10 @@ export class CollaborationService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Authorization is re-read from the database for every write, so a viewer, or a member
-    // who was just removed, can never persist an update through an already-open socket.
-    const role = (await this.access.getDocumentAccess(connection.documentId, connection.userId))?.role;
+    const role = await this.authorize(connection);
     if (!role) {
-      this.revoke(connection, CLOSE_CODES.accessRevoked, "Access to this document was removed");
       return;
     }
-    connection.role = role;
     if (!roleCan(role, "document.write")) {
       this.send(connection, { type: "document.rejected", payload: { updateId: update.updateId, reason: "read_only" } });
       return;
@@ -325,6 +331,46 @@ export class CollaborationService implements OnModuleInit, OnModuleDestroy {
     this.broadcastLocal(connection.documentId, { type: "document.update", payload: outbound }, connection);
     await this.bus.publish({ type: "document.update", connectionId: connection.id, ...outbound });
     void this.documents.snapshotIfNeeded(connection.documentId).catch((error) => this.logger.warn(`snapshot failed: ${String(error)}`));
+  }
+
+  /**
+   * The session and the role, both re-read from the database. An open socket is not proof of either: the event
+   * that should have closed it can be late or lost. Closes the connection and returns null if one of them is gone.
+   */
+  private async authorize(connection: Connection): Promise<WorkspaceRole | null> {
+    const [sessions, access] = await Promise.all([
+      this.db
+        .select({ id: sessionTable.id })
+        .from(sessionTable)
+        .where(and(eq(sessionTable.id, connection.sessionId), gt(sessionTable.expiresAt, new Date())))
+        .limit(1),
+      this.access.getDocumentAccess(connection.documentId, connection.userId)
+    ]);
+    if (sessions.length === 0) {
+      this.revoke(connection, CLOSE_CODES.sessionRevoked, "Your session has ended");
+      return null;
+    }
+    if (!access) {
+      this.revoke(connection, CLOSE_CODES.accessRevoked, "Access to this document was removed");
+      return null;
+    }
+    connection.role = access.role;
+    return access.role;
+  }
+
+  /** A resync sends the whole document, so it needs the same checks as a write, one at a time per connection. */
+  private async onSyncRequest(connection: Connection): Promise<void> {
+    if (connection.resyncing) {
+      return;
+    }
+    connection.resyncing = true;
+    try {
+      if (await this.authorize(connection)) {
+        await this.sendState(connection);
+      }
+    } finally {
+      connection.resyncing = false;
+    }
   }
 
   private async onPresenceUpdate(connection: Connection, payload: unknown): Promise<void> {

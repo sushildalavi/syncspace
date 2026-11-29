@@ -124,3 +124,12 @@ describe("invitations", () => {
     await expect(service.acceptById(invite.id, invitee)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("identifiers that are not ids", () => {
+  it("answers not found, not a database error", async () => {
+    const owner = await createUser(db);
+    const ws = await service.create("Ids", owner);
+    await expect(service.revokeInvitation(ws.id, "not-a-uuid", owner)).rejects.toMatchObject({ status: 404 });
+    await expect(service.acceptById("not-a-uuid", owner)).rejects.toMatchObject({ status: 404 });
+  });
+});

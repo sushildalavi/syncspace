@@ -234,7 +234,10 @@ export class DocumentsService {
   }
 
   async stateAt(documentId: string, userId: string, version: number) {
-    await this.access.requireDocument(documentId, userId, "document.read");
+    const { document: doc } = await this.access.requireDocument(documentId, userId, "document.read");
+    if (version < 0 || version > doc.currentVersion) {
+      throw new NotFoundException("Version not found");
+    }
     const state = await this.loadState(documentId, version);
     return { version: state.version, state: Buffer.from(state.update).toString("base64") };
   }

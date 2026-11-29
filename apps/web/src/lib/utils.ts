@@ -15,7 +15,14 @@ export function initials(name: string): string {
 
 /** Only same-site relative paths are allowed as post-login destinations. */
 export function safeNextPath(value: string | null | undefined, fallback = "/"): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+  // Browsers drop tabs and newlines from URLs and read "\\" as "/", so "/<tab>/host" would leave the site.
+  if (!value || !value.startsWith("/") || [...value].some((char) => char < " " || char === "\\")) {
+    return fallback;
+  }
+  // Resolve it the way the browser will, and require the result to stay a path on this site.
+  const base = "https://base.invalid";
+  const resolved = new URL(value, base);
+  if (resolved.origin !== base || resolved.pathname.startsWith("//")) {
     return fallback;
   }
   return value;

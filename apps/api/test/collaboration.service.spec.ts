@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { WebSocket, WebSocketServer } from "ws";
 import * as Y from "yjs";
-import { CLOSE_CODES } from "@syncspace/contracts";
+import { CLOSE_CODES, COLLAB_LIMITS } from "@syncspace/contracts";
 import { CollaborationService } from "../src/collaboration/collaboration.service.js";
 import type { Db } from "../src/db/database.module.js";
-import { session as sessionTable } from "../src/db/schema.js";
+import { session as sessionTable, workspaceMember as memberTable } from "../src/db/schema.js";
 import { DocumentsService } from "../src/documents/documents.service.js";
 import { SharesService } from "../src/documents/shares.service.js";
 import type { BusEnvelope, BusEvent, RealtimeBus } from "../src/realtime/realtimeBus.service.js";
@@ -61,7 +61,7 @@ let shares: SharesService;
 const instances: Instance[] = [];
 const sessions = new Map<string, AuthenticatedUser>();
 const sockets: WebSocket[] = [];
-const outage = { session: false };
+const outage = { session: false, slowSessionMs: 0 };
 
 beforeAll(async () => {
   ({ db, close: closeDb } = await createTestDb());
@@ -76,6 +76,7 @@ beforeAll(async () => {
     api: {
       getSession: async ({ headers }: { headers: Headers }) => {
         if (outage.session) throw new Error("database unavailable");
+        if (outage.slowSessionMs) await new Promise((resolve) => setTimeout(resolve, outage.slowSessionMs));
         const sid = /sid=([^;]+)/.exec(headers.get("cookie") ?? "")?.[1];
         const user = sid ? sessions.get(sid) : undefined;
         return user ? { session: { id: sid }, user } : null;
@@ -295,6 +296,70 @@ describe("access changes on live sockets", () => {
   });
 });
 
+describe("revocation whose notification never arrives", () => {
+  // The rows are changed directly, so no bus event is published: what a Redis outage would look like. The periodic
+  // sweep has not run either. Nothing may be written or read on the strength of the open socket alone.
+  it("persists nothing from a revoked session", async () => {
+    const { doc, owner } = await fixture();
+    const sid = await signIn(owner);
+    const client = connect(instances[0]!, doc.id, sid);
+    await client.waitFor("document.snapshot");
+    await db.delete(sessionTable).where(eq(sessionTable.id, sid));
+    client.send("document.update", body(doc.id, update("after sign-out")));
+    expect(await client.closed).toBe(CLOSE_CODES.sessionRevoked);
+    expect((await documents.loadState(doc.id)).version).toBe(0);
+  });
+
+  it("persists nothing from an expired session", async () => {
+    const { doc, owner } = await fixture();
+    const sid = await signIn(owner);
+    const client = connect(instances[0]!, doc.id, sid);
+    await client.waitFor("document.snapshot");
+    await db.update(sessionTable).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(sessionTable.id, sid));
+    client.send("document.update", body(doc.id, update("after expiry")));
+    expect(await client.closed).toBe(CLOSE_CODES.sessionRevoked);
+    expect((await documents.loadState(doc.id)).version).toBe(0);
+  });
+
+  it.each([
+    ["a revoked session", CLOSE_CODES.sessionRevoked, async (sid: string) => void (await db.delete(sessionTable).where(eq(sessionTable.id, sid)))],
+    [
+      "a removed member",
+      CLOSE_CODES.accessRevoked,
+      async (_sid: string, userId: string) => void (await db.delete(memberTable).where(eq(memberTable.userId, userId)))
+    ]
+  ])("sends no fresh state to %s that asks for a resync", async (_label, code, revoke) => {
+    const { doc, add } = await fixture();
+    const editor = await add("editor");
+    const sid = await signIn(editor);
+    const client = connect(instances[0]!, doc.id, sid);
+    await client.waitFor("document.snapshot");
+    await revoke(sid, editor.id);
+    client.messages.length = 0;
+    client.send("sync.request", {});
+    expect(await client.closed).toBe(code);
+    expect(client.messages.map((message) => message.type)).not.toContain("document.snapshot");
+  });
+});
+
+describe("messages sent before the connection is authenticated", () => {
+  it("closes a socket that floods the server while its session is still being checked", async () => {
+    const { doc, owner } = await fixture();
+    const sid = await signIn(owner);
+    outage.slowSessionMs = 1500;
+    try {
+      const started = Date.now();
+      const client = connect(instances[0]!, doc.id, sid);
+      await new Promise((resolve) => client.socket.once("open", resolve));
+      for (let index = 0; index < COLLAB_LIMITS.maxMessagesPerSecond + 1; index += 1) client.send("presence.update", { status: "active" });
+      expect(await client.closed).toBe(CLOSE_CODES.rateLimited);
+      expect(Date.now() - started).toBeLessThan(1200);
+    } finally {
+      outage.slowSessionMs = 0;
+    }
+  });
+});
+
 describe("presence", () => {
   it("stamps identity from the session and removes it when the user leaves", async () => {
     const { doc, owner, add } = await fixture();
@@ -333,6 +398,18 @@ describe("self-healing sync", () => {
     Y.applyUpdate(rebuilt, Buffer.from(snapshot.payload.snapshot, "base64"));
     expect(rebuilt.getText("body").toString()).toBe("first");
     expect(snapshot.payload.version).toBe(1);
+  });
+
+  it("loads the state once for a burst of resync requests", async () => {
+    const { doc, owner } = await fixture();
+    const client = connect(instances[0]!, doc.id, await signIn(owner));
+    await client.waitFor("document.snapshot");
+    const spy = vi.spyOn(documents, "loadState");
+    for (let index = 0; index < 10; index += 1) client.send("sync.request", {});
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(spy.mock.calls.length).toBeLessThan(10);
+    spy.mockRestore();
   });
 
   it("delivers server-authored updates (a restore) to sockets on the instance that published them", async () => {

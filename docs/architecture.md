@@ -35,8 +35,8 @@ flowchart LR
    document's workspace role, **subscribes the socket**, then sends the persisted state (latest snapshot + the updates
    after it). Subscribing first means no update can be missed in between, and Yjs merges duplicates.
 2. Client edits produce **incremental** Yjs updates, batched ~50 ms. Each carries a client `updateId`.
-3. For every update the server: re-reads the sender's role from PostgreSQL (viewers and removed members are refused),
-   validates the payload, then in one transaction increments `document.current_version` and inserts the update with
+3. For every update the server: checks in PostgreSQL that the sender's session is still live and re-reads their role
+   (signed-out sessions, viewers and removed members are refused), validates the payload, then in one transaction increments `document.current_version` and inserts the update with
    that version. Versions are therefore server-assigned, gap-free and ordered. The `updateId` makes retries idempotent.
 4. The server acks `{updateId, version}` (the UI shows **Saved** only after this), broadcasts to local sockets, and
    appends to the Redis stream.
@@ -56,8 +56,10 @@ update. See [failure testing](performance.md#failure-testing).
 ## Live access changes
 
 Membership and session changes publish `access.changed` / `session.revoked` / `document.deleted` on the stream. Instances
-close or downgrade matching sockets immediately (`4410` access removed, `4411` session revoked). A 15-second sweep
-re-checks every open socket against the database as a safety net for events that never arrived.
+close or downgrade matching sockets immediately (`4410` access removed, `4411` session revoked). Events can be late or
+lost, so an open socket is never treated as proof: every write and every resync checks the session and role in the
+database, and a 15-second sweep closes sockets that are only listening. Until that sweep, a socket whose event was lost
+can still receive other people's updates.
 
 ## Presence
 
@@ -66,8 +68,11 @@ relative positions relayed as-is. State is kept in a Redis hash per document wit
 
 ## Offline
 
-Unacknowledged updates are persisted to IndexedDB. On reconnect (jittered exponential backoff), the server's state is applied
-first and the queue is replayed. Idempotent `updateId`s make replay safe, and CRDT merge makes concurrent edits converge.
+Unacknowledged updates are persisted to IndexedDB, keyed by account and document, so on a shared browser one person's
+queued edits are neither shown to nor sent by the next. They wait until their author signs in there again. On reconnect
+(jittered exponential backoff), the server's state is applied first and the queue is replayed. Idempotent `updateId`s make
+replay safe, and CRDT merge makes concurrent edits converge. Signing out does not erase queued edits, and they are stored
+unencrypted in the browser profile.
 
 ## Data model
 
@@ -125,8 +130,8 @@ a failure mode without a measured need. The cost is that the log grows with ever
 | PostgreSQL unavailable, restarted or crashed | The API stays up. An update that can't be saved closes the socket with `1013`, so the client reconnects with backoff and resends everything unacknowledged. Nobody is reported as signed out; the web app shows **Can't reach SyncSpace** if it can't check the session. `/health` reports `postgres:false`. Tested. |
 | Duplicate delivery / retries | `(document_id, update_id)` is unique, so duplicates are acked without a new version. |
 | Two people edit at once | Yjs merges both. Versions are serialised by the document row lock. |
-| Member removed / role changed | Event closes or downgrades sockets on every instance immediately. The 15 s sweep and the per-write role check cover missed events. |
-| Session revoked | Sockets for that session close with `4411`. REST calls return `401` on the next request (no cookie cache). |
+| Member removed / role changed | Event closes or downgrades sockets on every instance immediately. The per-write and per-resync checks and the 15 s sweep cover missed events. |
+| Session revoked or expired | Sockets for that session close with `4411`, at the latest on their next write. REST calls return `401` on the next request (no cookie cache). |
 | Offline backlog larger than one message | Split into as few messages as fit. |
 | A single edit too large to accept (about 1 MB) | Reported in the editor as not saved. |
 | Corrupt or forged update | Rejected as `malformed` before persisting. |
@@ -165,6 +170,7 @@ body parser), and Nest guards call `auth.api.getSession` on every request, so th
 
 A shared consumer group delivers each entry to a single consumer, so with multiple API instances only one would forward an
 update to its sockets. Each instance therefore reads the full stream with `XREAD` (no group). Document durability is in
-PostgreSQL, so the stream can be lossy, and reconnecting clients resync from the database. A stream was chosen over
+PostgreSQL, so the stream can be lossy, and reconnecting clients resync from the database. A reader starts at the newest
+entry and then asks for entries after the last id it saw, never `$`, which would skip entries added between two reads. A stream was chosen over
 pub/sub so that a reader can resume from its last entry after a dropped connection, and so the backlog can be inspected
 (`XLEN`, `XRANGE`). It is trimmed to about 20,000 entries.

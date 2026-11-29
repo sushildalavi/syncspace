@@ -4,15 +4,21 @@
  * It signs up a real user through the API, creates a workspace and documents, opens many authenticated
  * WebSocket clients spread across one or more API instances, and has writers apply Yjs edits.
  * It reports: connect time, ack latency (client -> persisted -> ack), propagation latency (writer's
- * edit -> visible in a reader, usually on another instance), throughput, and whether every client converged.
+ * edit -> visible in a reader, split by whether the reader is on the writer's instance), throughput, and
+ * the time to reconnect. Afterwards it reads each document back from the server and checks that every
+ * acknowledged edit is in it and that every client holds exactly that text.
  *
  *   tsx src/main.ts --apis http://localhost:3201,http://localhost:3202 --origin http://localhost:3200 \
- *     --docs 2 --writers 5 --readers 20 --updates 100 --interval 50
+ *     --docs 2 --writers 5 --readers 20 --updates 100 --interval 50 [--seed 1] [--out result.json]
+ *
+ * --out also writes every latency sample, so percentiles can be recomputed from the raw data.
  */
 import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import WebSocket from "ws";
 import * as Y from "yjs";
+import { seededRandom } from "./random.js";
 import { summarize } from "./stats.js";
 
 const { values } = parseArgs({
@@ -24,6 +30,9 @@ const { values } = parseArgs({
     readers: { type: "string", default: "10" },
     updates: { type: "string", default: "50" },
     interval: { type: "string", default: "40" },
+    seed: { type: "string", default: "1" },
+    reconnect: { type: "string", default: "20" },
+    out: { type: "string" },
     json: { type: "boolean", default: false }
   }
 });
@@ -35,6 +44,10 @@ const readersPerDoc = Number(values.readers);
 const updatesPerWriter = Number(values.updates);
 const interval = Number(values.interval);
 const perDoc = writersPerDoc + readersPerDoc;
+const seed = Number(values.seed);
+const reconnectCount = Number(values.reconnect);
+const random = seededRandom(seed);
+const MARKER = /\[w\d+:\d+\]/g;
 
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 const fromB64 = (value: string) => new Uint8Array(Buffer.from(value, "base64"));
@@ -66,19 +79,42 @@ async function newSession(api: string, label: string): Promise<string> {
   return response.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-type Client = { ws: WebSocket; doc: Y.Doc; role: "writer" | "reader"; documentId: string; pendingAcks: Map<string, number>; seen: Set<string> };
+type Client = {
+  ws: WebSocket;
+  doc: Y.Doc;
+  api: string;
+  role: "writer" | "reader";
+  documentId: string;
+  pendingAcks: Map<string, { sentAt: number; marker: string }>;
+  seen: Set<string>;
+};
 
 const ackLatencies: number[] = [];
-const propagationLatencies: number[] = [];
+const sameInstanceLatencies: number[] = [];
+const crossInstanceLatencies: number[] = [];
 const connectTimes: number[] = [];
+const ackedMarkers = new Set<string>();
 let sent = 0;
 let acked = 0;
 let rejected = 0;
-const sentAt = new Map<string, number>();
+const sentAt = new Map<string, { at: number; api: string }>();
 
-async function connect(api: string, cookie: string, documentId: string, role: Client["role"]): Promise<Client> {
+async function connect(api: string, cookie: string, documentId: string, role: Client["role"], timings = connectTimes): Promise<Client> {
   const started = performance.now();
-  const client: Client = { ws: null as never, doc: new Y.Doc(), role, documentId, pendingAcks: new Map(), seen: new Set() };
+  const client: Client = { ws: null as never, doc: new Y.Doc(), api, role, documentId, pendingAcks: new Map(), seen: new Set() };
+  // Look only at newly inserted text. Scanning the whole document on every update would load the generator itself.
+  client.doc.getText("body").observe((event) => {
+    const now = performance.now();
+    for (const part of event.changes.delta) {
+      if (typeof part.insert !== "string") continue;
+      for (const marker of part.insert.match(MARKER) ?? []) {
+        if (client.seen.has(marker)) continue;
+        client.seen.add(marker);
+        const origin = sentAt.get(marker);
+        if (origin && role === "reader") (origin.api === api ? sameInstanceLatencies : crossInstanceLatencies).push(now - origin.at);
+      }
+    }
+  });
   const ws = new WebSocket(`${api.replace("http", "ws")}/collaboration?documentId=${documentId}&clientId=${randomUUID()}`, { headers: { cookie, origin } });
   client.ws = ws;
   await new Promise<void>((resolve, reject) => {
@@ -86,27 +122,20 @@ async function connect(api: string, cookie: string, documentId: string, role: Cl
       const message = JSON.parse(raw.toString());
       if (message.type === "document.snapshot") {
         Y.applyUpdate(client.doc, fromB64(message.payload.snapshot), "remote");
-        connectTimes.push(performance.now() - started);
+        timings.push(performance.now() - started);
         resolve();
       } else if (message.type === "document.ack") {
-        const t0 = client.pendingAcks.get(message.payload.updateId);
-        if (t0 !== undefined) {
-          ackLatencies.push(performance.now() - t0);
+        const pending = client.pendingAcks.get(message.payload.updateId);
+        if (pending) {
+          ackLatencies.push(performance.now() - pending.sentAt);
+          ackedMarkers.add(pending.marker);
           client.pendingAcks.delete(message.payload.updateId);
           acked += 1;
         }
       } else if (message.type === "document.rejected") {
         rejected += 1;
       } else if (message.type === "document.update") {
-        const now = performance.now();
         Y.applyUpdate(client.doc, fromB64(message.payload.payload), "remote");
-        for (const marker of client.doc.getText("body").toString().match(/\[w\d+:\d+\]/g) ?? []) {
-          if (!client.seen.has(marker)) {
-            client.seen.add(marker);
-            const t0 = sentAt.get(marker);
-            if (t0 !== undefined && role === "reader") propagationLatencies.push(now - t0);
-          }
-        }
       }
     });
     ws.once("error", reject);
@@ -139,6 +168,8 @@ async function main() {
   const writers = allClients.filter((c) => c.role === "writer");
   console.error(`Connected ${allClients.length} clients. ${writers.length} writers x ${updatesPerWriter} updates…`);
 
+  // Drawn up front, so the schedule depends on the seed and not on the order in which writers wake.
+  const pauses = writers.map(() => Array.from({ length: updatesPerWriter }, () => interval * (0.5 + random())));
   const writeStart = performance.now();
   await Promise.all(
     writers.map(async (client, writerIndex) => {
@@ -150,14 +181,14 @@ async function main() {
           if (origin !== "remote") update = u;
         };
         client.doc.on("update", capture);
-        sentAt.set(marker, performance.now());
+        sentAt.set(marker, { at: performance.now(), api: client.api });
         text.insert(text.length, marker);
         client.doc.off("update", capture);
         const updateId = randomUUID();
-        client.pendingAcks.set(updateId, performance.now());
+        client.pendingAcks.set(updateId, { sentAt: performance.now(), marker });
         client.ws.send(JSON.stringify({ type: "document.update", payload: { documentId: client.documentId, updateId, payload: b64(update) } }));
         sent += 1;
-        await sleep(interval * (0.5 + Math.random()));
+        await sleep(pauses[writerIndex]![n]!);
       }
     })
   );
@@ -167,26 +198,48 @@ async function main() {
   while (Date.now() < deadline && acked + rejected < sent) await sleep(100);
   await sleep(1500);
 
+  // The server's persisted state, read through a new connection, is the reference for every other check.
   let diverged = 0;
+  const persisted = new Set<string>();
   for (let d = 0; d < docIds.length; d += 1) {
+    const fresh = await connect(apis[d % apis.length]!, cookie, docIds[d]!, "writer", []);
+    const reference = fresh.doc.getText("body").toString();
+    for (const marker of reference.match(MARKER) ?? []) persisted.add(marker);
     const group = allClients.slice(d * perDoc, (d + 1) * perDoc);
-    const reference = group[0]!.doc.getText("body").toString();
     diverged += group.filter((client) => client.doc.getText("body").toString() !== reference).length;
+    fresh.ws.close();
   }
-  const observed = new Set(allClients.flatMap((c) => c.doc.getText("body").toString().match(/\[w\d+:\d+\]/g) ?? [])).size;
+  const missingAcknowledged = [...ackedMarkers].filter((marker) => !persisted.has(marker)).length;
 
+  const reconnectTimes: number[] = [];
+  const chosen = [...allClients].map((client) => ({ client, order: random() })).sort((a, b) => a.order - b.order).slice(0, Math.min(reconnectCount, allClients.length));
+  for (const { client } of chosen) {
+    client.ws.close();
+    // As a "writer", so that the edits already in the snapshot are not counted as propagation samples.
+    const again = await connect(client.api, cookie, client.documentId, "writer", reconnectTimes);
+    again.ws.close();
+  }
+
+  const propagation = [...sameInstanceLatencies, ...crossInstanceLatencies];
   const result = {
-    config: { apis: apis.length, documents: docCount, writersPerDoc, readersPerDoc, updatesPerWriter, intervalMs: interval, clients: allClients.length },
+    config: { apis: apis.length, documents: docCount, writersPerDoc, readersPerDoc, updatesPerWriter, intervalMs: interval, clients: allClients.length, seed },
     connectMs: summarize(connectTimes),
     ackMs: summarize(ackLatencies),
-    propagationMs: summarize(propagationLatencies),
+    propagationMs: summarize(propagation),
+    sameInstancePropagationMs: summarize(sameInstanceLatencies),
+    crossInstancePropagationMs: summarize(crossInstanceLatencies),
+    reconnectMs: summarize(reconnectTimes),
     throughput: { updatesSent: sent, updatesAcked: acked, rejected, updatesPerSecond: Number((acked / (writeMs / 1000)).toFixed(1)), writeSeconds: Number((writeMs / 1000).toFixed(1)) },
-    convergence: { divergedClients: diverged, markersExpected: writers.length * updatesPerWriter, markersObserved: observed },
+    convergence: { divergedClients: diverged, markersExpected: writers.length * updatesPerWriter, markersPersisted: persisted.size, missingAcknowledged },
     totalSeconds: Number(((performance.now() - wallStart) / 1000).toFixed(1))
   };
   allClients.forEach((client) => client.ws.close());
+  if (values.out) {
+    const round = (samples: number[]) => samples.map((value) => Number(value.toFixed(2)));
+    writeFileSync(values.out, JSON.stringify({ ...result, samples: { connectMs: round(connectTimes), ackMs: round(ackLatencies), sameInstancePropagationMs: round(sameInstanceLatencies), crossInstancePropagationMs: round(crossInstanceLatencies), reconnectMs: round(reconnectTimes) } }));
+  }
   console.log(values.json ? JSON.stringify(result) : JSON.stringify(result, null, 2));
-  if (diverged > 0 || acked < sent || rejected > 0) process.exitCode = 1;
+  if (diverged > 0 || missingAcknowledged > 0 || acked < sent || rejected > 0) process.exitCode = 1;
 }
 
 main().catch((error) => {
