@@ -220,3 +220,11 @@ describe("restoring a version", () => {
     await expect(documents.restore(doc.id, 1, stranger.id)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("version numbers outside the column's range", () => {
+  it("answers not found, not a database error", async () => {
+    const { owner, doc } = await setup();
+    await expect(documents.stateAt(doc.id, owner.id, 2 ** 40)).rejects.toMatchObject({ status: 404 });
+    await expect(documents.stateAt(doc.id, owner.id, -1)).rejects.toMatchObject({ status: 404 });
+  });
+});

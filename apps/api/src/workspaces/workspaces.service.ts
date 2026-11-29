@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import { and, asc, count, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { ROLE_PERMISSIONS, type WorkspaceRole } from "@syncspace/contracts";
-import { AccessService } from "../access/access.service.js";
+import { AccessService, isUuid } from "../access/access.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import type { AuthenticatedUser } from "../auth/session.guard.js";
 import { DB, type Db } from "../db/database.module.js";
@@ -181,6 +181,9 @@ export class WorkspacesService {
 
   async revokeInvitation(workspaceId: string, invitationId: string, actor: AuthenticatedUser) {
     await this.access.requireWorkspace(workspaceId, actor.id, "member.manage");
+    if (!isUuid(invitationId)) {
+      throw new NotFoundException("Invitation not found");
+    }
     const rows = await this.db
       .update(workspaceInvitation)
       .set({ revokedAt: new Date() })
@@ -251,6 +254,9 @@ export class WorkspacesService {
   async acceptById(invitationId: string, actor: AuthenticatedUser, ip?: string) {
     if (!actor.emailVerified) {
       throw new ForbiddenException("Verify your email address before accepting invitations");
+    }
+    if (!isUuid(invitationId)) {
+      throw new NotFoundException("This invitation is no longer valid");
     }
     return this.accept(eq(workspaceInvitation.id, invitationId), actor, ip);
   }
