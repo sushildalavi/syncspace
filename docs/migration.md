@@ -26,6 +26,24 @@ documents compared and equal, and a SHA-256 checksum over all original update pa
 exits non-zero if any document differs; the copied data is already committed at that point. The checksum covers the
 updates copied in that run, so a repeat run that copies nothing has nothing to compare.
 
+## Rehearsal on 2026-11-28
+
+Run against disposable databases. The data was written by the legacy API itself (commit `5a2f4aa^`) through its HTTP and
+WebSocket routes: 5 users, 3 workspaces, 6 documents and 86 updates, plus one dangling membership and one corrupt update
+inserted by hand. Two bugs in the legacy snapshot code had to be patched in that throwaway copy before it would stay up.
+
+| Check | Result |
+| --- | --- |
+| Dry run | Wrote nothing |
+| Failure injected part way through the real run | Exit 1, no rows left behind |
+| Real run | 6 of 6 documents equal, payload checksums equal, the two damaged records skipped and reported |
+| Second run | Copied nothing, still 6 of 6 equal |
+| MongoDB afterwards | `dbHash` unchanged |
+| Independent comparison of both databases | Users, bcrypt hashes, memberships and roles identical; 85 update payloads byte-identical |
+| New API with legacy passwords | Sign-in works and upgrades the hash to Argon2id; viewer cannot write; removed member denied; an editor can keep editing |
+
+This is a rehearsal on a small generated dataset. No production data has been migrated.
+
 ## Cutover
 
 1. Take a MongoDB backup: `mongodump --uri "$LEGACY_MONGO_URL" --out backup-$(date +%F)`.

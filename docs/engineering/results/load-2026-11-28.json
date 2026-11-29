@@ -1,0 +1,1080 @@
+{
+  "spread50": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 2,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 40,
+        "clients": 50
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 33.5,
+        "min": 25.0,
+        "max": 34.2
+      },
+      "connectMs.p95": {
+        "median": 78.6,
+        "min": 71.8,
+        "max": 116.6
+      },
+      "ackMs.p50": {
+        "median": 3.7,
+        "min": 3.7,
+        "max": 4.2
+      },
+      "ackMs.p95": {
+        "median": 8.1,
+        "min": 7.9,
+        "max": 9.6
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 4.7,
+        "min": 4.7,
+        "max": 5.5
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 9.7,
+        "min": 9.4,
+        "max": 11.8
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 4.1,
+        "min": 4.0,
+        "max": 4.7
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 8.6,
+        "min": 8.6,
+        "max": 10.3
+      },
+      "reconnectMs.p50": {
+        "median": 6.6,
+        "min": 5.9,
+        "max": 7.5
+      },
+      "reconnectMs.p95": {
+        "median": 10.6,
+        "min": 10.4,
+        "max": 12.1
+      },
+      "updatesPerSecond": 236.6,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.89,
+        7.31,
+        10.34
+      ],
+      "peakCpuBothApisPercent": 135,
+      "peakRssBothApisMb": 378
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 2,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 40,
+        "clients": 50
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 44.4,
+        "min": 33.8,
+        "max": 47.1
+      },
+      "connectMs.p95": {
+        "median": 103.4,
+        "min": 82.2,
+        "max": 105.6
+      },
+      "ackMs.p50": {
+        "median": 4.4,
+        "min": 3.8,
+        "max": 6.7
+      },
+      "ackMs.p95": {
+        "median": 10.0,
+        "min": 9.9,
+        "max": 182.5
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 5.7,
+        "min": 4.8,
+        "max": 8.0
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 12.2,
+        "min": 12.2,
+        "max": 261.2
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 4.9,
+        "min": 4.2,
+        "max": 7.1
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 10.8,
+        "min": 10.7,
+        "max": 258.5
+      },
+      "reconnectMs.p50": {
+        "median": 6.8,
+        "min": 5.8,
+        "max": 8.2
+      },
+      "reconnectMs.p95": {
+        "median": 10.2,
+        "min": 9.9,
+        "max": 11.1
+      },
+      "updatesPerSecond": 235.4,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.88,
+        7.07,
+        9.59
+      ],
+      "peakCpuBothApisPercent": 136,
+      "peakRssBothApisMb": 373
+    }
+  },
+  "spread100": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 4,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 40,
+        "clients": 100
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 28.8,
+        "min": 27.6,
+        "max": 28.9
+      },
+      "connectMs.p95": {
+        "median": 74.9,
+        "min": 62.0,
+        "max": 89.6
+      },
+      "ackMs.p50": {
+        "median": 6.3,
+        "min": 5.4,
+        "max": 9.6
+      },
+      "ackMs.p95": {
+        "median": 23.3,
+        "min": 18.5,
+        "max": 188.7
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 7.9,
+        "min": 6.8,
+        "max": 11.7
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 28.3,
+        "min": 20.9,
+        "max": 205.3
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 6.7,
+        "min": 5.8,
+        "max": 10.2
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 24.8,
+        "min": 18.9,
+        "max": 202.8
+      },
+      "reconnectMs.p50": {
+        "median": 6.2,
+        "min": 5.4,
+        "max": 6.7
+      },
+      "reconnectMs.p95": {
+        "median": 7.7,
+        "min": 6.6,
+        "max": 10.9
+      },
+      "updatesPerSecond": 472.3,
+      "updatesSent": 6000,
+      "updatesAcked": 6000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.28,
+        6.68,
+        9.6
+      ],
+      "peakCpuBothApisPercent": 138,
+      "peakRssBothApisMb": 395
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 4,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 40,
+        "clients": 100
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 39.6,
+        "min": 31.3,
+        "max": 39.6
+      },
+      "connectMs.p95": {
+        "median": 90.3,
+        "min": 78.1,
+        "max": 91.9
+      },
+      "ackMs.p50": {
+        "median": 36.7,
+        "min": 6.2,
+        "max": 49.5
+      },
+      "ackMs.p95": {
+        "median": 219.7,
+        "min": 36.2,
+        "max": 453.8
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 44.7,
+        "min": 7.6,
+        "max": 60.0
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 243.5,
+        "min": 40.8,
+        "max": 466.5
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 42.0,
+        "min": 6.6,
+        "max": 56.0
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 238.0,
+        "min": 36.9,
+        "max": 464.8
+      },
+      "reconnectMs.p50": {
+        "median": 5.6,
+        "min": 5.3,
+        "max": 8.4
+      },
+      "reconnectMs.p95": {
+        "median": 9.8,
+        "min": 6.3,
+        "max": 11.2
+      },
+      "updatesPerSecond": 468.4,
+      "updatesSent": 6000,
+      "updatesAcked": 6000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.07,
+        6.57,
+        10.71
+      ],
+      "peakCpuBothApisPercent": 150,
+      "peakRssBothApisMb": 349
+    }
+  },
+  "spread250": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 10,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 250
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 28.2,
+        "min": 27.5,
+        "max": 45.9
+      },
+      "connectMs.p95": {
+        "median": 82.7,
+        "min": 58.5,
+        "max": 106.2
+      },
+      "ackMs.p50": {
+        "median": 65.2,
+        "min": 17.8,
+        "max": 1220.4
+      },
+      "ackMs.p95": {
+        "median": 981.3,
+        "min": 63.6,
+        "max": 2652.7
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 71.1,
+        "min": 20.6,
+        "max": 1226.2
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 983.3,
+        "min": 70.3,
+        "max": 2663.7
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 65.4,
+        "min": 18.2,
+        "max": 1221.0
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 981.6,
+        "min": 64.1,
+        "max": 2654.2
+      },
+      "reconnectMs.p50": {
+        "median": 8.0,
+        "min": 5.5,
+        "max": 10.0
+      },
+      "reconnectMs.p95": {
+        "median": 9.8,
+        "min": 7.0,
+        "max": 16.9
+      },
+      "updatesPerSecond": 742.7,
+      "updatesSent": 15000,
+      "updatesAcked": 15000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.06,
+        7.25,
+        10.06
+      ],
+      "peakCpuBothApisPercent": 160,
+      "peakRssBothApisMb": 424
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 10,
+        "writersPerDoc": 5,
+        "readersPerDoc": 20,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 250
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 29.0,
+        "min": 26.6,
+        "max": 33.6
+      },
+      "connectMs.p95": {
+        "median": 66.5,
+        "min": 59.3,
+        "max": 138.7
+      },
+      "ackMs.p50": {
+        "median": 227.9,
+        "min": 19.9,
+        "max": 1733.7
+      },
+      "ackMs.p95": {
+        "median": 920.3,
+        "min": 71.4,
+        "max": 3615.1
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 233.4,
+        "min": 23.4,
+        "max": 1744.0
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 924.8,
+        "min": 77.5,
+        "max": 3620.3
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 228.2,
+        "min": 20.3,
+        "max": 1738.5
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 920.9,
+        "min": 71.7,
+        "max": 3617.5
+      },
+      "reconnectMs.p50": {
+        "median": 5.9,
+        "min": 5.7,
+        "max": 8.9
+      },
+      "reconnectMs.p95": {
+        "median": 7.7,
+        "min": 6.7,
+        "max": 14.3
+      },
+      "updatesPerSecond": 739.7,
+      "updatesSent": 15000,
+      "updatesAcked": 15000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.36,
+        6.85,
+        11.28
+      ],
+      "peakCpuBothApisPercent": 173,
+      "peakRssBothApisMb": 452
+    }
+  },
+  "spread280": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 8,
+        "writersPerDoc": 5,
+        "readersPerDoc": 30,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 280
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 40.9,
+        "min": 40.6,
+        "max": 41.8
+      },
+      "connectMs.p95": {
+        "median": 120.1,
+        "min": 89.5,
+        "max": 127.7
+      },
+      "ackMs.p50": {
+        "median": 31.7,
+        "min": 24.7,
+        "max": 1214.5
+      },
+      "ackMs.p95": {
+        "median": 460.3,
+        "min": 205.1,
+        "max": 2168.5
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 36.0,
+        "min": 27.6,
+        "max": 1219.2
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 472.9,
+        "min": 210.0,
+        "max": 2180.6
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 32.6,
+        "min": 25.3,
+        "max": 1221.5
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 461.0,
+        "min": 205.6,
+        "max": 2169.9
+      },
+      "reconnectMs.p50": {
+        "median": 5.9,
+        "min": 5.5,
+        "max": 6.7
+      },
+      "reconnectMs.p95": {
+        "median": 7.0,
+        "min": 7.0,
+        "max": 8.9
+      },
+      "updatesPerSecond": 583.1,
+      "updatesSent": 12000,
+      "updatesAcked": 12000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        9.04,
+        8.93,
+        12.47
+      ],
+      "peakCpuBothApisPercent": 152,
+      "peakRssBothApisMb": 382
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 8,
+        "writersPerDoc": 5,
+        "readersPerDoc": 30,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 280
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 65.6,
+        "min": 31.5,
+        "max": 109.9
+      },
+      "connectMs.p95": {
+        "median": 142.5,
+        "min": 108.0,
+        "max": 446.9
+      },
+      "ackMs.p50": {
+        "median": 419.3,
+        "min": 45.3,
+        "max": 3469.4
+      },
+      "ackMs.p95": {
+        "median": 1095.2,
+        "min": 483.0,
+        "max": 6471.3
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 427.2,
+        "min": 50.6,
+        "max": 3492.7
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 1104.4,
+        "min": 490.8,
+        "max": 6490.3
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 421.4,
+        "min": 45.9,
+        "max": 3477.0
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 1099.7,
+        "min": 483.9,
+        "max": 6478.4
+      },
+      "reconnectMs.p50": {
+        "median": 8.7,
+        "min": 6.4,
+        "max": 10.8
+      },
+      "reconnectMs.p95": {
+        "median": 26.5,
+        "min": 8.1,
+        "max": 27.2
+      },
+      "updatesPerSecond": 564.8,
+      "updatesSent": 12000,
+      "updatesAcked": 12000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        11.11,
+        7.25,
+        13.22
+      ],
+      "peakCpuBothApisPercent": 158,
+      "peakRssBothApisMb": 392
+    }
+  },
+  "spread500": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 20,
+        "writersPerDoc": 3,
+        "readersPerDoc": 22,
+        "updatesPerWriter": 100,
+        "intervalMs": 80,
+        "clients": 500
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 23.2,
+        "min": 21.8,
+        "max": 24.9
+      },
+      "connectMs.p95": {
+        "median": 39.4,
+        "min": 35.1,
+        "max": 40.5
+      },
+      "ackMs.p50": {
+        "median": 36.7,
+        "min": 11.0,
+        "max": 282.5
+      },
+      "ackMs.p95": {
+        "median": 351.1,
+        "min": 31.6,
+        "max": 2407.9
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 43.1,
+        "min": 13.3,
+        "max": 296.0
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 356.0,
+        "min": 35.6,
+        "max": 2414.1
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 37.1,
+        "min": 11.3,
+        "max": 283.6
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 351.5,
+        "min": 32.0,
+        "max": 2408.5
+      },
+      "reconnectMs.p50": {
+        "median": 5.3,
+        "min": 5.2,
+        "max": 5.9
+      },
+      "reconnectMs.p95": {
+        "median": 7.2,
+        "min": 6.6,
+        "max": 10.5
+      },
+      "updatesPerSecond": 674,
+      "updatesSent": 18000,
+      "updatesAcked": 18000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        12.5,
+        9.33,
+        11.03
+      ],
+      "peakCpuBothApisPercent": 186,
+      "peakRssBothApisMb": 412
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 20,
+        "writersPerDoc": 3,
+        "readersPerDoc": 22,
+        "updatesPerWriter": 100,
+        "intervalMs": 80,
+        "clients": 500
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 21.2,
+        "min": 20.3,
+        "max": 23.8
+      },
+      "connectMs.p95": {
+        "median": 41.4,
+        "min": 37.7,
+        "max": 46.1
+      },
+      "ackMs.p50": {
+        "median": 17.7,
+        "min": 14.8,
+        "max": 161.2
+      },
+      "ackMs.p95": {
+        "median": 283.2,
+        "min": 203.9,
+        "max": 700.9
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 20.8,
+        "min": 17.5,
+        "max": 166.4
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 289.3,
+        "min": 204.5,
+        "max": 708.7
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 18.0,
+        "min": 15.1,
+        "max": 161.7
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 284.2,
+        "min": 204.4,
+        "max": 701.3
+      },
+      "reconnectMs.p50": {
+        "median": 5.2,
+        "min": 5.1,
+        "max": 5.2
+      },
+      "reconnectMs.p95": {
+        "median": 6.6,
+        "min": 5.9,
+        "max": 6.7
+      },
+      "updatesPerSecond": 682.9,
+      "updatesSent": 18000,
+      "updatesAcked": 18000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        12.13,
+        8.74,
+        12.62
+      ],
+      "peakCpuBothApisPercent": 203,
+      "peakRssBothApisMb": 435
+    }
+  },
+  "hot100": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 1,
+        "writersPerDoc": 10,
+        "readersPerDoc": 90,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 100
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 158.2,
+        "min": 152.7,
+        "max": 273.7
+      },
+      "connectMs.p95": {
+        "median": 169.5,
+        "min": 157.5,
+        "max": 280.8
+      },
+      "ackMs.p50": {
+        "median": 10.0,
+        "min": 7.7,
+        "max": 11.2
+      },
+      "ackMs.p95": {
+        "median": 62.8,
+        "min": 25.6,
+        "max": 63.1
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 13.8,
+        "min": 10.8,
+        "max": 14.5
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 76.1,
+        "min": 28.8,
+        "max": 77.0
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 11.2,
+        "min": 8.6,
+        "max": 12.5
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 66.7,
+        "min": 27.6,
+        "max": 72.1
+      },
+      "reconnectMs.p50": {
+        "median": 7.7,
+        "min": 7.5,
+        "max": 8.3
+      },
+      "reconnectMs.p95": {
+        "median": 13.1,
+        "min": 12.2,
+        "max": 17.1
+      },
+      "updatesPerSecond": 144,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        11.19,
+        8.57,
+        13.14
+      ],
+      "peakCpuBothApisPercent": 137,
+      "peakRssBothApisMb": 338
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 1,
+        "writersPerDoc": 10,
+        "readersPerDoc": 90,
+        "updatesPerWriter": 100,
+        "intervalMs": 60,
+        "clients": 100
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 142.7,
+        "min": 133.4,
+        "max": 157.4
+      },
+      "connectMs.p95": {
+        "median": 148.7,
+        "min": 145.5,
+        "max": 164.0
+      },
+      "ackMs.p50": {
+        "median": 7.4,
+        "min": 7.0,
+        "max": 8.2
+      },
+      "ackMs.p95": {
+        "median": 27.9,
+        "min": 23.5,
+        "max": 34.6
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 10.5,
+        "min": 10.0,
+        "max": 10.9
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 30.3,
+        "min": 25.6,
+        "max": 38.5
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 8.4,
+        "min": 8.0,
+        "max": 9.2
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 29.6,
+        "min": 25.1,
+        "max": 39.6
+      },
+      "reconnectMs.p50": {
+        "median": 8.0,
+        "min": 7.8,
+        "max": 9.6
+      },
+      "reconnectMs.p95": {
+        "median": 21.1,
+        "min": 11.8,
+        "max": 30.3
+      },
+      "updatesPerSecond": 151.3,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        9.78,
+        8.92,
+        13.04
+      ],
+      "peakCpuBothApisPercent": 140,
+      "peakRssBothApisMb": 397
+    }
+  },
+  "hot250": {
+    "before": {
+      "config": {
+        "apis": 2,
+        "documents": 1,
+        "writersPerDoc": 10,
+        "readersPerDoc": 240,
+        "updatesPerWriter": 100,
+        "intervalMs": 80,
+        "clients": 250
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 421.4,
+        "min": 350.8,
+        "max": 750.5
+      },
+      "connectMs.p95": {
+        "median": 436.5,
+        "min": 368.7,
+        "max": 838.6
+      },
+      "ackMs.p50": {
+        "median": 29.6,
+        "min": 29.2,
+        "max": 44.4
+      },
+      "ackMs.p95": {
+        "median": 129.2,
+        "min": 117.5,
+        "max": 137.3
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 36.8,
+        "min": 35.6,
+        "max": 50.8
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 135.7,
+        "min": 133.2,
+        "max": 140.9
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 33.9,
+        "min": 31.7,
+        "max": 47.0
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 132.6,
+        "min": 129.1,
+        "max": 142.2
+      },
+      "reconnectMs.p50": {
+        "median": 9.6,
+        "min": 8.0,
+        "max": 13.3
+      },
+      "reconnectMs.p95": {
+        "median": 20.7,
+        "min": 9.9,
+        "max": 25.5
+      },
+      "updatesPerSecond": 90.9,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        9.29,
+        10.58,
+        11.88
+      ],
+      "peakCpuBothApisPercent": 126,
+      "peakRssBothApisMb": 351
+    },
+    "after": {
+      "config": {
+        "apis": 2,
+        "documents": 1,
+        "writersPerDoc": 10,
+        "readersPerDoc": 240,
+        "updatesPerWriter": 100,
+        "intervalMs": 80,
+        "clients": 250
+      },
+      "runs": 3,
+      "connectMs.p50": {
+        "median": 312.2,
+        "min": 294.9,
+        "max": 339.5
+      },
+      "connectMs.p95": {
+        "median": 322.4,
+        "min": 309.1,
+        "max": 348.7
+      },
+      "ackMs.p50": {
+        "median": 28.4,
+        "min": 22.1,
+        "max": 36.3
+      },
+      "ackMs.p95": {
+        "median": 112.2,
+        "min": 103.4,
+        "max": 133.0
+      },
+      "crossInstancePropagationMs.p50": {
+        "median": 37.1,
+        "min": 30.2,
+        "max": 44.0
+      },
+      "crossInstancePropagationMs.p95": {
+        "median": 124.3,
+        "min": 114.1,
+        "max": 141.6
+      },
+      "sameInstancePropagationMs.p50": {
+        "median": 32.0,
+        "min": 25.2,
+        "max": 39.5
+      },
+      "sameInstancePropagationMs.p95": {
+        "median": 121.4,
+        "min": 113.1,
+        "max": 139.9
+      },
+      "reconnectMs.p50": {
+        "median": 11.1,
+        "min": 8.8,
+        "max": 11.3
+      },
+      "reconnectMs.p95": {
+        "median": 14.7,
+        "min": 14.4,
+        "max": 17.2
+      },
+      "updatesPerSecond": 94.6,
+      "updatesSent": 3000,
+      "updatesAcked": 3000,
+      "rejected": 0,
+      "divergedClients": 0,
+      "missingAcknowledged": 0,
+      "failedRuns": 0,
+      "loadAverageAtStart": [
+        7.88,
+        11.26,
+        11.99
+      ],
+      "peakCpuBothApisPercent": 138,
+      "peakRssBothApisMb": 398
+    }
+  }
+}
