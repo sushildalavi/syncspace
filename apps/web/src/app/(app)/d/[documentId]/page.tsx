@@ -29,7 +29,7 @@ export default function DocumentPage() {
   const meta = useDocument(documentId);
   const client = useQueryClient();
   const favorite = useToggleFavorite();
-  const self = session ? { name: session.user.name, color: presenceColorFor(session.user.id), image: session.user.image ?? null } : null;
+  const self = session ? { id: session.user.id, name: session.user.name, color: presenceColorFor(session.user.id), image: session.user.image ?? null } : null;
   // The socket only opens once the API has confirmed this user may read the document.
   const { doc, provider, status } = useCollab(documentId, meta.data && self ? self : null);
   const remote = useRemoteUsers(provider);

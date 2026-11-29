@@ -84,11 +84,11 @@ export class CollabProvider {
   };
 
   constructor(
-    private readonly options: { documentId: string; baseUrl: string; doc: Y.Doc; user: { name: string; color: string } }
+    private readonly options: { documentId: string; baseUrl: string; doc: Y.Doc; userId: string; user: { name: string; color: string } }
   ) {
     this.awareness = new RemoteAwareness(options.doc);
     this.awareness.setLocalStateField("user", options.user);
-    this.store = new OfflineStore(options.documentId);
+    this.store = new OfflineStore(options.userId, options.documentId);
     options.doc.on("update", this.onDocUpdate);
     this.awareness.on("update", this.onAwarenessUpdate);
     window.addEventListener("online", this.onOnline);
