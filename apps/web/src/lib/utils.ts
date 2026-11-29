@@ -16,7 +16,7 @@ export function initials(name: string): string {
 /** Only same-site relative paths are allowed as post-login destinations. */
 export function safeNextPath(value: string | null | undefined, fallback = "/"): string {
   // Browsers drop tabs and newlines from URLs and read "\\" as "/", so "/<tab>/host" would leave the site.
-  if (!value || !value.startsWith("/") || /[\u0000-\u001f\\]/.test(value)) {
+  if (!value || !value.startsWith("/") || [...value].some((char) => char < " " || char === "\\")) {
     return fallback;
   }
   // Resolve it the way the browser will, and require the result to stay a path on this site.
