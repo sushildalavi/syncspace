@@ -25,7 +25,7 @@ const RedisCtor = Redis as unknown as new (url: string, options?: { maxRetriesPe
  * Every instance reads the whole stream with XREAD (no consumer group), so each instance
  * sees every event and can forward it to its own sockets. A shared consumer group would
  * instead hand each entry to only one instance. Durability for document content lives in
- * PostgreSQL, so a restarted instance resumes from "$" and clients resync from the database.
+ * PostgreSQL, so a restarted instance starts at the end of the stream and clients resync from the database.
  */
 @Injectable()
 export class RealtimeBus implements OnModuleDestroy {
@@ -67,9 +67,15 @@ export class RealtimeBus implements OnModuleDestroy {
   }
 
   private async read(): Promise<void> {
-    let lastId = "$";
+    // A concrete id, never "$": "$" means "newer than this call", so an event added between two reads that
+    // both pass it is never delivered.
+    let lastId: string | null = null;
     while (this.running) {
       try {
+        if (lastId === null) {
+          const newest = (await this.reader.xrevrange(EVENT_STREAM, "+", "-", "COUNT", 1)) as Array<[string, string[]]>;
+          lastId = newest[0]?.[0] ?? "0-0";
+        }
         const response = (await this.reader.xread("COUNT", 200, "BLOCK", 2000, "STREAMS", EVENT_STREAM, lastId)) as
           | Array<[string, Array<[string, string[]]>]>
           | null;
