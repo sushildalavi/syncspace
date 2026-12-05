@@ -10,3 +10,4 @@ overrides:
   "next>postcss": ^8.5.23
   "@esbuild-kit/core-utils>esbuild": ^0.25.0
   "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
+  "eslint>cross-spawn": ^7.1.0
